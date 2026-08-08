@@ -1,0 +1,1721 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>BSG --- Gestion de Taxi</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif; }
+    body { background: #f1f5f9; -webkit-font-smoothing: antialiased; }
+    .custom-scrollbar::-webkit-scrollbar { height: 5px; width: 5px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 10px; }
+    .app-view { animation: fade .2s; }
+    @keyframes fade { from { opacity: 0.5; } to { opacity: 1; } }
+    .modal { transition: opacity .3s ease; }
+    .hidden { display: none !important; }
+    .menu-toggle { font-size: 1.8rem; line-height: 1; padding: 0 0.5rem; cursor: pointer; user-select: none; }
+    .badge-validé { background: #d1fae5; color: #065f46; }
+    .badge-rejeté { background: #fee2e2; color: #991b1b; }
+    .badge-attente { background: #fef3c7; color: #92400e; }
+
+    /* Écran de connexion */
+    #login-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: #f1f5f9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #login-screen .login-box {
+      background: white;
+      padding: 2.5rem 2rem;
+      border-radius: 2rem;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.08);
+      max-width: 380px;
+      width: 100%;
+      margin: 1rem;
+    }
+    .login-box h2 {
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.25rem;
+    }
+    .login-box p {
+      font-size: 0.7rem;
+      color: #94a3b8;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .login-box .field {
+      margin-top: 1.25rem;
+    }
+    .login-box label {
+      display: block;
+      font-size: 0.6rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #94a3b8;
+      margin-bottom: 0.4rem;
+    }
+    .login-box input {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      border: 1px solid #e2e8f0;
+      border-radius: 1rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      outline: none;
+      background: #f8fafc;
+      transition: border-color .2s;
+    }
+    .login-box input:focus {
+      border-color: #0f172a;
+    }
+    .login-box button {
+      width: 100%;
+      margin-top: 1.5rem;
+      padding: 0.9rem;
+      background: #0f172a;
+      color: white;
+      font-weight: 700;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      border: none;
+      border-radius: 1rem;
+      cursor: pointer;
+      transition: background .2s;
+    }
+    .login-box button:hover {
+      background: #1e293b;
+    }
+    .login-error {
+      color: #dc2626;
+      font-size: 0.7rem;
+      font-weight: 600;
+      margin-top: 0.5rem;
+      text-align: center;
+    }
+  </style>
+</head>
+<body onclick="closeAllDropdowns(event)" class="min-h-screen flex flex-col selection:bg-slate-900 selection:text-white">
+
+<!-- ===================== ÉCRAN DE CONNEXION ===================== -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="flex items-center gap-3 mb-1">
+      <div class="bg-slate-900 text-white font-extrabold text-xs px-3 py-2 rounded">BSG</div>
+      <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">BILONGO SERVICES GROUP</span>
+    </div>
+    <h2>Accès sécurisé</h2>
+    <p>Saisissez votre mot de passe</p>
+
+    <div class="field">
+      <label for="login-password">Mot de passe</label>
+      <input type="password" id="login-password" placeholder="••••••••" autocomplete="off">
+    </div>
+    <div id="login-error" class="login-error hidden">Mot de passe incorrect</div>
+    <button id="login-btn">Se connecter</button>
+  </div>
+</div>
+
+<!-- ===================== CONTENU PRINCIPAL ===================== -->
+<div id="app-content" class="hidden flex flex-col min-h-screen">
+
+  <!-- EN‑TÊTE -->
+  <header class="bg-white border-b border-slate-200/80 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex justify-between items-center">
+      <div class="flex items-center gap-3">
+        <span onclick="toggleMenu()" class="menu-toggle text-slate-700 hover:text-slate-900" title="Ouvrir le menu">☰</span>
+        <div class="bg-slate-900 text-white font-extrabold text-xs px-3 py-2 rounded">BSG</div>
+        <div>
+          <h1 class="text-sm font-extrabold uppercase tracking-tight">BILONGO SERVICES GROUP</h1>
+          <p class="text-[9px] text-slate-400 font-bold uppercase tracking-widest" id="view-subtitle">Caisse --- Nouveau Versement</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-4">
+        <span id="mode-badge" class="text-[10px] font-bold bg-slate-100 px-3 py-1 rounded-full uppercase tracking-wider">Caisse</span>
+        <button onclick="logout()" class="p-2 bg-slate-100 hover:bg-slate-200 rounded-full transition-colors" title="Se déconnecter">
+          <span>🚪</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MENU LATÉRAL -->
+  <div id="side-menu" class="fixed inset-0 z-50 hidden">
+    <div onclick="toggleMenu()" class="absolute inset-0 bg-slate-900/50"></div>
+    <div class="absolute top-0 left-0 w-80 h-full bg-white shadow-2xl p-6 flex flex-col justify-between z-10">
+      <div>
+        <div class="flex justify-between items-center border-b border-slate-100 pb-4 mb-5">
+          <span class="font-extrabold text-xs uppercase tracking-wider">Navigation</span>
+          <button onclick="toggleMenu()" class="text-slate-400 hover:text-slate-900 p-1 text-xl font-bold">✕</button>
+        </div>
+        <nav id="menu-items" class="space-y-2"><!-- Généré par JS --></nav>
+      </div>
+      <!-- Zone Outils : affichée uniquement en Comptabilité -->
+      <div id="tools-area" class="border-t border-slate-100 pt-4 space-y-3 hidden">
+        <div class="text-[10px] text-slate-400 font-bold uppercase tracking-widest text-center">Outils</div>
+        <button onclick="openVehicleModal()" class="w-full bg-slate-900 hover:bg-slate-800 text-white text-[10px] font-bold uppercase tracking-wider py-3 rounded-lg transition-all">🚗 Ajouter un véhicule</button>
+        <button onclick="exportCSV()" class="w-full bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/60 text-indigo-700 text-[10px] font-bold uppercase tracking-wider py-3 rounded-lg transition-all">📊 Exporter CSV</button>
+        <button onclick="exportJSON()" class="w-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/60 text-emerald-700 text-[10px] font-bold uppercase tracking-wider py-3 rounded-lg transition-all">💾 Exporter JSON</button>
+        <button onclick="clearAllData()" class="w-full bg-rose-50 hover:bg-rose-100 border border-rose-200/60 text-rose-700 text-[10px] font-bold uppercase tracking-wider py-3 rounded-lg transition-all">Réinitialiser Versements</button>
+        <button onclick="clearCustomFleet()" class="w-full bg-amber-50 hover:bg-amber-100 border border-amber-200/60 text-amber-700 text-[10px] font-bold uppercase tracking-wider py-3 rounded-lg transition-all">Vider Matricules Ajoutés</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTENU PRINCIPAL -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 w-full flex-grow">
+
+    <!-- VUE : NOUVEAU VERSEMENT -->
+    <div id="view-versement" class="app-view grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8">
+      <div class="lg:col-span-5 bg-white border border-slate-200/80 p-6 rounded-2xl shadow-sm h-fit">
+        <div class="flex justify-between items-center border-b border-slate-100 pb-4 mb-5">
+          <h2 class="text-xs font-extrabold uppercase tracking-widest">💰 Nouveau Versement</h2>
+          <span class="text-[10px] bg-emerald-50 text-emerald-700 font-extrabold px-2 py-0.5 rounded">Caisse Ouverte</span>
+        </div>
+        <form id="versement-form" onsubmit="saveVersement(event)" class="space-y-4">
+          <div>
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Caissière Responsable</label>
+            <select id="select-cashier" onchange="onCashierChange()" required class="w-full border border-slate-200 focus:border-slate-900 rounded-lg p-3 text-xs font-bold outline-none bg-slate-50">
+              <option value="">-- Qui reçoit l'argent ? --</option>
+              <option value="Grâce">Grâce</option>
+              <option value="Syntiche">Syntiche</option>
+              <option value="Mariam">Mariam</option>
+              <option value="Victoire">Victoire</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Matricule du véhicule</label>
+            <div class="relative" id="form-vehicle-search-container" onclick="event.stopPropagation()">
+              <div class="relative">
+                <input type="text" id="form-vehicle-search-input" onfocus="toggleDropdown('form-vehicle-dropdown', true)" oninput="filterDropdown('form-vehicle-dropdown', this.value, 'form')" placeholder="Tape ou sélectionne un matricule..." class="w-full border border-slate-200 focus:border-slate-900 rounded-lg p-3 pr-10 text-xs font-extrabold outline-none bg-slate-50">
+                <button onclick="toggleDropdown('form-vehicle-dropdown')" type="button" class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-slate-900">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                </button>
+              </div>
+              <input type="hidden" id="select-vehicle" value="">
+              <div id="form-vehicle-dropdown" class="absolute left-0 right-0 z-50 mt-1 bg-white border border-slate-200 rounded-lg shadow-lg max-h-60 overflow-y-auto hidden custom-scrollbar"></div>
+            </div>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Date & Heure (Temps Réel)</label>
+            <input type="datetime-local" id="input-datetime" readonly class="w-full border border-slate-200 bg-slate-100 text-slate-500 rounded-lg p-3 text-xs font-semibold outline-none cursor-not-allowed">
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Montant Reçu (FCFA)</label>
+            <input type="number" min="0" id="input-amount" oninput="calculateLiveGap()" required placeholder="Ex: 17000" class="w-full border border-slate-200 focus:border-slate-900 rounded-lg p-3 text-xs font-extrabold outline-none transition-colors">
+          </div>
+          <div id="live-gap-box" class="hidden p-3 rounded-lg text-xs font-bold text-center"></div>
+          <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest py-4 rounded-lg transition-colors shadow-sm">Enregistrer en caisse</button>
+        </form>
+      </div>
+
+      <div class="lg:col-span-7">
+        <div id="driver-profile-card" class="bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden hidden">
+          <div class="bg-slate-900 p-5 text-white flex justify-between items-center">
+            <div><span id="profile-matricule" class="text-xs font-extrabold tracking-widest uppercase bg-white/20 px-2.5 py-1 rounded">-</span><h3 id="profile-name" class="font-extrabold text-base mt-2">-</h3></div>
+            <div id="profile-badge-status"></div>
+          </div>
+          <div class="p-6 space-y-4 text-xs">
+            <div class="grid grid-cols-2 gap-4 border-b border-slate-100 pb-4">
+              <div><span class="text-[10px] font-bold text-slate-400 uppercase block">Modèle</span><span id="profile-model" class="font-bold text-slate-800">-</span></div>
+              <div><span class="text-[10px] font-bold text-slate-400 uppercase block">Téléphone</span><span id="profile-phone" class="font-semibold text-slate-800">-</span></div>
+            </div>
+            <div class="bg-slate-50 p-4 rounded-xl space-y-2">
+              <div class="flex justify-between"><span class="text-slate-400 font-semibold">Tarif :</span><span id="profile-rate" class="font-extrabold text-slate-900">-</span></div>
+              <div class="flex justify-between border-t border-slate-200/60 pt-2"><span class="text-slate-400 font-semibold">Dettes en cours :</span><span id="profile-debt" class="font-extrabold text-rose-600">-</span></div>
+              <div class="flex justify-between border-t border-slate-200/60 pt-2"><span class="text-slate-400 font-semibold">Excédents cumulés :</span><span id="profile-surplus" class="font-extrabold text-emerald-600">-</span></div>
+            </div>
+            <div class="mt-4 pt-4 border-t border-slate-200">
+              <span class="text-[10px] font-extrabold text-slate-400 uppercase block mb-2">Versements du mois</span>
+              <div class="flex gap-2 mb-3"><input type="month" id="monthly-filter-input" onchange="updateMonthlySummary()" class="w-full border border-slate-200 focus:border-slate-900 rounded-lg p-2.5 text-xs font-bold outline-none bg-slate-50"></div>
+              <div class="bg-slate-950 text-white p-3.5 rounded-xl space-y-1 mb-3">
+                <div class="flex justify-between items-center"><span class="text-[9px] font-bold uppercase text-slate-400">Total Versé :</span><span id="monthly-total-paid" class="font-extrabold text-sm text-emerald-400">0 FCFA</span></div>
+              </div>
+              <div class="border border-slate-100 rounded-lg max-h-36 overflow-y-auto divide-y divide-slate-100 bg-slate-50/50" id="monthly-tx-list"></div>
+            </div>
+          </div>
+        </div>
+        <div id="driver-profile-empty-state" class="border-2 border-dashed border-slate-200 rounded-2xl p-12 text-center text-slate-400">
+          <span class="text-4xl block mb-3">👤</span><p class="text-xs font-semibold">Sélectionne un matricule pour afficher sa fiche.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- VUE : HISTORIQUE -->
+    <div id="view-dashboard" class="app-view hidden space-y-6">
+      <div class="bg-white border border-slate-200/80 p-4 sm:p-6 rounded-2xl shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4 mb-5">
+          <div><h2 class="text-xs font-extrabold uppercase tracking-widest">📊 Flux de Trésorerie</h2><p class="text-[10px] text-slate-400 mt-0.5">Historique complet</p></div>
+          <div class="relative flex items-center"><input type="text" id="search-matricule" onkeyup="renderHistory()" placeholder="Rechercher matricule..." class="border border-slate-200 focus:border-slate-950 rounded-lg py-1.5 px-3 text-xs font-bold outline-none w-full sm:w-48 bg-slate-50"></div>
+        </div>
+        <div class="overflow-x-auto custom-scrollbar">
+          <table class="w-full text-left text-xs min-w-[850px]">
+            <thead><tr class="text-[9px] font-bold uppercase tracking-widest text-slate-400 border-b border-slate-100 pb-2">
+              <th class="pb-3 pr-2">Date & Heure</th><th class="pb-3 px-3">Matricule</th><th class="pb-3 px-3">Caissière</th>
+              <th class="pb-3 px-3 text-right">Attendu</th><th class="pb-3 px-3 text-right">Versé</th>
+              <th class="pb-3 px-3 text-right">Statut</th><th class="pb-3 px-3 text-right">Solde</th><th class="pb-3 pl-4 text-center">Actions</th>
+            </tr></thead>
+            <tbody id="history-rows" class="divide-y divide-slate-100 font-medium"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- VUE : DÉTAIL TRÉSORERIE (compta) -->
+    <div id="view-detail-tresorerie" class="app-view hidden space-y-6">
+      <div class="bg-white border border-slate-200/80 p-4 sm:p-6 rounded-2xl shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4 mb-5">
+          <div><h2 class="text-xs font-extrabold uppercase tracking-widest">📈 Détail de Trésorerie</h2><p class="text-[10px] text-slate-400 mt-0.5">Par mois et véhicule</p></div>
+          <div class="flex flex-col sm:flex-row gap-3">
+            <input type="month" id="detail-month-input" onchange="renderDetailTresorerie()" class="border border-slate-200 focus:border-slate-950 rounded-lg py-1.5 px-3 text-xs font-bold outline-none bg-slate-50 h-10">
+            <div class="relative w-full sm:w-64" id="detail-vehicle-search-container" onclick="event.stopPropagation()">
+              <div class="relative">
+                <input type="text" id="detail-vehicle-search-input" onfocus="toggleDropdown('detail-vehicle-dropdown', true)" oninput="filterDropdown('detail-vehicle-dropdown', this.value, 'detail')" placeholder="Tous les matricules" class="w-full border border-slate-200 focus:border-slate-950 rounded-lg py-1.5 pl-3 pr-10 text-xs font-bold outline-none bg-slate-50 h-10">
+                <button onclick="toggleDropdown('detail-vehicle-dropdown')" type="button" class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-slate-900">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                </button>
+              </div>
+              <input type="hidden" id="detail-select-vehicle" value="">
+              <div id="detail-vehicle-dropdown" class="absolute left-0 right-0 z-50 mt-1 bg-white border border-slate-200 rounded-lg shadow-lg max-h-60 overflow-y-auto hidden custom-scrollbar"></div>
+            </div>
+          </div>
+        </div>
+        <div id="detail-display-zone" class="space-y-6"></div>
+      </div>
+    </div>
+
+    <!-- VUE : DETTES & EXCÉDENTS (compta) -->
+    <div id="view-dettes-excedents" class="app-view hidden space-y-6">
+      <div class="bg-white border border-slate-200/80 p-4 sm:p-6 rounded-2xl shadow-sm">
+        <div class="border-b border-slate-100 pb-4 mb-5">
+          <h2 class="text-xs font-extrabold uppercase tracking-widest">⚠️ Dettes & Excédents par Chauffeur</h2>
+          <p class="text-[10px] text-slate-400 mt-0.5">Suivi avec remboursements</p>
+        </div>
+        <div id="dettes-excedents-display-zone" class="space-y-6"></div>
+      </div>
+    </div>
+
+    <!-- VUE : SIGNALEMENTS (compta) -->
+    <div id="view-signalements" class="app-view hidden space-y-6">
+      <div class="bg-white border border-slate-200/80 p-4 sm:p-6 rounded-2xl shadow-sm">
+        <div class="border-b border-slate-100 pb-4 mb-5">
+          <h2 class="text-xs font-extrabold uppercase tracking-widest">📩 Signalements</h2>
+          <p class="text-[10px] text-slate-400 mt-0.5">Tous les signalements avec leur statut</p>
+          <div class="flex gap-3 mt-3 flex-wrap">
+            <button onclick="filtrerSignalements('tous')" class="text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-slate-200 hover:bg-slate-300">Tous</button>
+            <button onclick="filtrerSignalements('en attente')" class="text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-yellow-100 text-yellow-800 hover:bg-yellow-200">En attente</button>
+            <button onclick="filtrerSignalements('validé')" class="text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-green-100 text-green-800 hover:bg-green-200">Validés</button>
+            <button onclick="filtrerSignalements('rejeté')" class="text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-red-100 text-red-800 hover:bg-red-200">Rejetés</button>
+          </div>
+        </div>
+        <div id="signalements-list" class="space-y-4"></div>
+      </div>
+    </div>
+
+  </main>
+
+  <footer class="bg-white border-t border-slate-200/80 py-4 text-center text-[10px] text-slate-400">© 2026 BILONGO SERVICES GROUP --- Pointe‑Noire</footer>
+</div>
+
+<!-- ===================== MODAL SIGNALEMENT ===================== -->
+<div id="signal-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 hidden modal" onclick="if(event.target===this) closeSignalModal()">
+  <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full mx-4 p-6 max-h-[90vh] overflow-y-auto">
+    <div class="flex justify-between items-center border-b border-slate-100 pb-4 mb-4">
+      <h3 class="text-xs font-extrabold uppercase tracking-widest">🚨 Signaler une erreur</h3>
+      <button onclick="closeSignalModal()" class="text-slate-400 hover:text-slate-900 p-1 text-xl font-bold">✕</button>
+    </div>
+    <div class="space-y-3 text-xs">
+      <div class="grid grid-cols-2 gap-2 bg-slate-50 p-3 rounded-lg">
+        <div><span class="font-bold text-slate-400">Matricule actuel :</span> <span id="signal-old-matricule" class="font-extrabold">-</span></div>
+        <div><span class="font-bold text-slate-400">Chauffeur :</span> <span id="signal-driver" class="font-extrabold">-</span></div>
+        <div><span class="font-bold text-slate-400">Montant saisi :</span> <span id="signal-old-amount" class="font-extrabold text-rose-600">-</span></div>
+        <div><span class="font-bold text-slate-400">Caissière :</span> <span id="signal-cashier" class="font-extrabold">-</span></div>
+        <div class="col-span-2"><span class="font-bold text-slate-400">Date/Heure :</span> <span id="signal-datetime" class="font-semibold">-</span></div>
+      </div>
+      <div>
+        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Nouveau matricule</label>
+        <div class="relative" onclick="event.stopPropagation()">
+          <div class="relative">
+            <input type="text" id="signal-matricule-search" onfocus="toggleDropdown('signal-matricule-dropdown', true)" oninput="filterDropdownSignalMatricule()" placeholder="Rechercher un matricule..." class="w-full border border-slate-200 focus:border-slate-900 rounded-lg p-2.5 pr-10 text-xs font-extrabold outline-none bg-slate-50 uppercase">
+            <button onclick="toggleDropdown('signal-matricule-dropdown')" type="button" class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-slate-900">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+          </div>
+          <input type="hidden" id="signal-select-matricule" value="">
+          <div id="signal-matricule-dropdown" class="absolute left-0 right-0 z-50 mt-1 bg-white border border-slate-200 rounded-lg shadow-lg max-h-60 overflow-y-auto hidden custom-scrollbar"></div>
+        </div>
+      </div>
+      <div>
+        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Montant correct (FCFA)</label>
+        <input type="number" id="signal-new-amount" class="w-full border border-slate-200 focus:border-slate-900 rounded-lg p-2.5 text-xs font-bold outline-none bg-slate-50" placeholder="Saisir le nouveau montant">
+      </div>
+      <div>
+        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Motif de la correction</label>
+        <textarea id="signal-motif" rows="2" class="w-full border border-slate-200 focus:border-slate-900 rounded-lg p-2.5 text-xs outline-none bg-slate-50" placeholder="Expliquez l'erreur..."></textarea>
+      </div>
+      <input type="hidden" id="signal-tx-id" value="">
+      <button onclick="envoyerSignalement()" class="w-full bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs uppercase tracking-widest py-3 rounded-lg transition-colors">Envoyer le signalement</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== MODAL AJOUT VÉHICULE (compta) ===================== -->
+<div id="vehicle-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 hidden modal" onclick="if(event.target===this) closeVehicleModal()">
+  <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full mx-4 p-6 max-h-[90vh] overflow-y-auto">
+    <div class="flex justify-between items-center border-b border-slate-100 pb-4 mb-4">
+      <h3 class="text-xs font-extrabold uppercase tracking-widest">🚗 Ajouter un véhicule</h3>
+      <button onclick="closeVehicleModal()" class="text-slate-400 hover:text-slate-900 p-1 text-xl font-bold">✕</button>
+    </div>
+    <form id="vehicle-form" onsubmit="saveNewVehicle(event)" class="space-y-3 text-xs">
+      <div>
+        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Matricule *</label>
+        <input type="text" id="v-matricule" required class="w-full border border-slate-200 focus:border-slate-900 rounded-lg p-2.5 text-xs font-bold outline-none bg-slate-50 uppercase" placeholder="Ex: 215 MR6-T">
+      </div>
+      <div>
+        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Nom du chauffeur *</label>
+        <input type="text" id="v-driver" required class="w-full border border-slate-200 focus:border-slate-900 rounded-lg p-2.5 text-xs font-bold outline-none bg-slate-50" placeholder="Ex: Michel Nzobi">
+      </div>
+      <div>
+        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Numéro de téléphone</label>
+        <input type="text" id="v-phone" class="w-full border border-slate-200 focus:border-slate-900 rounded-lg p-2.5 text-xs font-bold outline-none bg-slate-50" placeholder="+242 06 455 12 12">
+      </div>
+      <div>
+        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Modèle</label>
+        <input type="text" id="v-model" class="w-full border border-slate-200 focus:border-slate-900 rounded-lg p-2.5 text-xs font-bold outline-none bg-slate-50" placeholder="Ex: Toyota Yaris">
+      </div>
+      <div>
+        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Type de véhicule</label>
+        <select id="v-type" onchange="onTypeChange()" class="w-full border border-slate-200 focus:border-slate-900 rounded-lg p-2.5 text-xs font-bold outline-none bg-slate-50">
+          <option value="taxi">Taxi</option>
+          <option value="bus">Bus</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Montant à verser (FCFA)</label>
+        <input type="number" id="v-rate" class="w-full border border-slate-200 focus:border-slate-900 rounded-lg p-2.5 text-xs font-bold outline-none bg-slate-50" readonly>
+      </div>
+      <div>
+        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Date de début de contrat</label>
+        <input type="date" id="v-start" class="w-full border border-slate-200 focus:border-slate-900 rounded-lg p-2.5 text-xs font-bold outline-none bg-slate-50">
+      </div>
+      <div>
+        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Durée du contrat (années)</label>
+        <input type="number" id="v-duration" value="3" min="1" max="10" class="w-full border border-slate-200 focus:border-slate-900 rounded-lg p-2.5 text-xs font-bold outline-none bg-slate-50">
+      </div>
+      <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-widest py-3 rounded-lg transition-colors">Ajouter le véhicule</button>
+    </form>
+  </div>
+</div>
+
+<!-- ===================== ZONE IMPRESSION REÇU ===================== -->
+<div id="receipt-print-zone" class="hidden max-w-sm mx-auto p-6 bg-white border border-slate-300 text-slate-900 font-sans text-[10px]">
+  <div class="text-center border-b border-slate-300 pb-4 mb-4"><h2 class="font-black text-xs uppercase tracking-wider">BILONGO SERVICES GROUP</h2><p class="text-[9px] text-slate-500 uppercase tracking-widest">Pointe-Noire, Congo</p></div>
+  <div class="space-y-1.5 mb-4 text-[10px]">
+    <div class="flex justify-between border-b border-slate-100 py-1"><span>Reçu N°</span> <span id="rec-id" class="font-bold">#0000</span></div>
+    <div class="flex justify-between border-b border-slate-100 py-1"><span>Date</span> <span id="rec-date" class="font-bold">-</span></div>
+    <div class="flex justify-between border-b border-slate-100 py-1"><span>Véhicule</span> <span id="rec-vehicle" class="font-bold">-</span></div>
+    <div class="flex justify-between border-b border-slate-100 py-1"><span>Chauffeur</span> <span id="rec-driver" class="font-bold">-</span></div>
+    <div class="flex justify-between border-b border-slate-100 py-1"><span>Caissière</span> <span id="rec-cashier" class="font-bold">-</span></div>
+  </div>
+  <div class="border-y border-dashed border-slate-300 py-3 my-3">
+    <div class="flex justify-between mb-1"><span>Tarif Imposé :</span> <span id="rec-rate" class="font-bold">- FCFA</span></div>
+    <div class="flex justify-between text-base font-black border-t border-slate-200 pt-2"><span>TOTAL PAYÉ :</span> <span id="rec-paid">- FCFA</span></div>
+  </div>
+  <div class="p-2 border border-slate-900 rounded font-bold text-[10px] text-center uppercase" id="rec-balance-box"></div>
+  <div class="text-center mt-6 text-[8px] text-slate-500 italic">Merci de votre confiance.</div>
+</div>
+
+<script>
+// =====================================================================
+// CONFIGURATION
+// =====================================================================
+const PASSWORDS = {
+  caisse: 'caisse2026',
+  compta: 'compta2026'
+};
+const TAXI_RATE = 17500;
+const BUS_NORMAL = 40000;
+const BUS_MIN = 37000;
+
+// =====================================================================
+// DONNÉES
+// =====================================================================
+const defaultFleet = [
+  { matricule: "215 MR6-T", driverName: "Michel Nzobi", phone: "+242 06 455 12 12", type: "taxi", model: "Toyota Yaris", rate: TAXI_RATE, startContract: "2024-01-15", durationYears: 3 },
+  { matricule: "408 PT2-T", driverName: "Jean-Pierre Mavoungou", phone: "+242 05 512 88 14", type: "taxi", model: "Toyota Yaris", rate: TAXI_RATE, startContract: "2025-03-10", durationYears: 2 },
+  { matricule: "123 AB4-T", driverName: "Guy-Roger Samba", phone: "+242 06 910 22 41", type: "taxi", model: "Toyota Yaris", rate: TAXI_RATE, startContract: "2024-08-01", durationYears: 3 },
+  { matricule: "709 CD2-T", driverName: "Derrick Milandou", phone: "+242 04 421 99 90", type: "taxi", model: "Toyota Yaris", rate: TAXI_RATE, startContract: "2025-11-15", durationYears: 2 },
+  { matricule: "830 GL1-B", driverName: "Arnaud Mabiala", phone: "+242 06 667 33 09", type: "bus", model: "Toyota Yass (Bus)", rate: BUS_NORMAL, startContract: "2023-06-01", durationYears: 5 },
+  { matricule: "112 XK9-B", driverName: "Serge Bilongo", phone: "+242 05 301 44 55", type: "bus", model: "Toyota Yass (Bus)", rate: BUS_NORMAL, startContract: "2022-11-20", durationYears: 5 },
+  { matricule: "951 ZD8-B", driverName: "Patrick Moundele", phone: "+242 06 888 11 22", type: "bus", model: "Toyota Yass (Bus)", rate: BUS_NORMAL, startContract: "2024-05-10", durationYears: 4 },
+  { matricule: "604 YT3-B", driverName: "Bienvenu Kolo", phone: "+242 05 777 66 11", type: "bus", model: "Toyota Yass (Bus)", rate: BUS_NORMAL, startContract: "2025-01-10", durationYears: 4 }
+];
+
+let customFleet = JSON.parse(localStorage.getItem('bsg_fleet')) || [];
+let transactions = JSON.parse(localStorage.getItem('bsg_versements')) || [];
+let signalements = JSON.parse(localStorage.getItem('bsg_signalements')) || [];
+let signalFilter = 'tous';
+let currentMode = localStorage.getItem('bsg_mode') || null; // null si pas connecté
+
+function getFullFleet() { return [...defaultFleet, ...customFleet]; }
+
+// =====================================================================
+// GESTION DE LA CONNEXION / DÉCONNEXION
+// =====================================================================
+function login(password) {
+  if (password === PASSWORDS.caisse) {
+    currentMode = 'caisse';
+    localStorage.setItem('bsg_mode', 'caisse');
+    return true;
+  } else if (password === PASSWORDS.compta) {
+    currentMode = 'compta';
+    localStorage.setItem('bsg_mode', 'compta');
+    return true;
+  }
+  return false;
+}
+
+function logout() {
+  localStorage.removeItem('bsg_mode');
+  currentMode = null;
+  document.getElementById('app-content').classList.add('hidden');
+  document.getElementById('login-screen').classList.remove('hidden');
+  document.getElementById('login-password').value = '';
+  document.getElementById('login-error').classList.add('hidden');
+}
+
+function checkSession() {
+  const mode = localStorage.getItem('bsg_mode');
+  if (mode && (mode === 'caisse' || mode === 'compta')) {
+    currentMode = mode;
+    document.getElementById('login-screen').classList.add('hidden');
+    document.getElementById('app-content').classList.remove('hidden');
+    updateUI();
+    return true;
+  }
+  return false;
+}
+
+// =====================================================================
+// GESTION DU MODE (affichage)
+// =====================================================================
+function updateUI() {
+  if (!currentMode) return;
+  document.getElementById('mode-badge').innerText = currentMode === 'caisse' ? 'Caisse' : 'Comptabilité';
+
+  // Menu de navigation
+  const menuNav = document.getElementById('menu-items');
+  let items = [];
+  if (currentMode === 'caisse') {
+    items = [
+      { id: 'view-versement', label: 'Nouveau Versement', icon: '💰' },
+      { id: 'view-dashboard', label: 'Historique des Versements', icon: '📊' }
+    ];
+  } else {
+    items = [
+      { id: 'view-dashboard', label: 'Flux de Trésorerie', icon: '📊' },
+      { id: 'view-detail-tresorerie', label: 'Détail de Trésorerie', icon: '📈' },
+      { id: 'view-dettes-excedents', label: 'Dettes & Excédents', icon: '⚠️' },
+      { id: 'view-signalements', label: 'Signalements', icon: '📩' }
+    ];
+  }
+
+  menuNav.innerHTML = items.map(item =>
+    `<button onclick="switchView('${item.id}')" class="w-full flex items-center gap-3 px-4 py-3 text-xs font-bold uppercase tracking-wider text-slate-600 hover:text-slate-900 hover:bg-slate-50 rounded-xl transition-all text-left">
+      <span>${item.icon}</span> ${item.label}
+    </button>`
+  ).join('');
+
+  // Affichage des outils (uniquement en Comptabilité)
+  const toolsArea = document.getElementById('tools-area');
+  if (currentMode === 'compta') {
+    toolsArea.classList.remove('hidden');
+  } else {
+    toolsArea.classList.add('hidden');
+  }
+
+  // Vue courante
+  const currentView = document.querySelector('.app-view:not(.hidden)');
+  if (currentView) {
+    const viewId = currentView.id;
+    const allowedIds = items.map(i => i.id);
+    if (!allowedIds.includes(viewId)) {
+      switchView(items[0].id);
+    } else {
+      updateSubtitle(viewId);
+    }
+  } else {
+    switchView(items[0].id);
+  }
+}
+
+function updateSubtitle(viewId) {
+  const sub = document.getElementById('view-subtitle');
+  const map = {
+    'view-versement': 'Caisse --- Nouveau Versement',
+    'view-dashboard': currentMode === 'caisse' ? 'Caisse --- Historique' : 'Comptabilité --- Flux de Trésorerie',
+    'view-detail-tresorerie': 'Comptabilité --- Détail de Trésorerie',
+    'view-dettes-excedents': 'Comptabilité --- Dettes & Excédents',
+    'view-signalements': 'Comptabilité --- Signalements'
+  };
+  sub.innerText = map[viewId] || 'BSG';
+}
+
+function switchView(viewId) {
+  document.querySelectorAll('.app-view').forEach(v => v.classList.add('hidden'));
+  const target = document.getElementById(viewId);
+  if (target) {
+    target.classList.remove('hidden');
+    updateSubtitle(viewId);
+  }
+  document.getElementById('side-menu').classList.add('hidden');
+  if (viewId === 'view-dashboard') renderHistory();
+  else if (viewId === 'view-detail-tresorerie') renderDetailTresorerie();
+  else if (viewId === 'view-dettes-excedents') renderDettesExcedents();
+  else if (viewId === 'view-signalements') renderSignalements();
+  else if (viewId === 'view-versement') { initFormDropdowns(); }
+}
+
+function toggleMenu() {
+  document.getElementById('side-menu').classList.toggle('hidden');
+}
+
+// =====================================================================
+// DROPDOWNS
+// =====================================================================
+function closeAllDropdowns(e) {
+  toggleDropdown('form-vehicle-dropdown', false);
+  toggleDropdown('detail-vehicle-dropdown', false);
+  toggleDropdown('signal-matricule-dropdown', false);
+}
+
+function toggleDropdown(id, force) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (force === true) el.classList.remove('hidden');
+  else if (force === false) el.classList.add('hidden');
+  else el.classList.toggle('hidden');
+}
+
+function buildPredictiveList(dropdownId, context, filter = '') {
+  const dropdown = document.getElementById(dropdownId);
+  if (!dropdown) return;
+  dropdown.innerHTML = '';
+  const fleet = getFullFleet();
+  const search = filter.toLowerCase().trim();
+  const filtered = fleet.filter(v =>
+    v.matricule.toLowerCase().includes(search) ||
+    v.driverName.toLowerCase().includes(search)
+  );
+  if (filtered.length === 0) {
+    dropdown.innerHTML = `<div class="p-3 text-xs text-slate-400 italic">Aucun résultat</div>`;
+    return;
+  }
+  filtered.forEach(v => {
+    const div = document.createElement('div');
+    div.className = 'p-3 text-xs hover:bg-slate-50 cursor-pointer flex justify-between items-center border-b border-slate-50 last:border-b-0';
+    div.innerHTML = `<div><span class="font-extrabold text-slate-900">${v.matricule}</span> <span class="block text-[10px] text-slate-400 font-semibold">${v.driverName} • ${v.type}</span></div>`;
+    div.onclick = () => {
+      selectPredictiveOption(dropdownId, v.matricule, context);
+    };
+    dropdown.appendChild(div);
+  });
+}
+
+function filterDropdown(dropdownId, value, context) {
+  toggleDropdown(dropdownId, true);
+  buildPredictiveList(dropdownId, context, value);
+}
+
+function selectPredictiveOption(dropdownId, value, context) {
+  if (context === 'form') {
+    document.getElementById('form-vehicle-search-input').value = value || '';
+    document.getElementById('select-vehicle').value = value || '';
+    toggleDropdown(dropdownId, false);
+    onVehicleChange();
+  } else if (context === 'detail') {
+    document.getElementById('detail-vehicle-search-input').value = value || '';
+    document.getElementById('detail-select-vehicle').value = value || '';
+    toggleDropdown(dropdownId, false);
+    renderDetailTresorerie();
+  } else if (context === 'signal') {
+    document.getElementById('signal-matricule-search').value = value || '';
+    document.getElementById('signal-select-matricule').value = value || '';
+    toggleDropdown(dropdownId, false);
+  }
+}
+
+function initFormDropdowns() {
+  buildPredictiveList('form-vehicle-dropdown', 'form', '');
+}
+
+// =====================================================================
+// CAISSIÈRE
+// =====================================================================
+function loadActiveCashier() {
+  const saved = localStorage.getItem('bsg_active_cashier');
+  if (saved) document.getElementById('select-cashier').value = saved;
+}
+
+function onCashierChange() {
+  localStorage.setItem('bsg_active_cashier', document.getElementById('select-cashier').value);
+}
+
+// =====================================================================
+// HORLOGE
+// =====================================================================
+function startLiveClock() {
+  const update = () => {
+    const now = new Date();
+    const offset = now.getTimezoneOffset() * 60000;
+    const local = new Date(now.getTime() - offset).toISOString().slice(0, 16);
+    const input = document.getElementById('input-datetime');
+    if (input) input.value = local;
+  };
+  update();
+  setInterval(update, 1000);
+}
+
+// =====================================================================
+// FLOTTE (ajout véhicule)
+// =====================================================================
+function onTypeChange() {
+  const type = document.getElementById('v-type').value;
+  const rateInput = document.getElementById('v-rate');
+  const modelInput = document.getElementById('v-model');
+  if (type === 'taxi') {
+    rateInput.value = TAXI_RATE;
+    if (!modelInput.value) modelInput.placeholder = "Ex: Toyota Yaris";
+  } else { // bus
+    rateInput.value = BUS_NORMAL;
+    if (!modelInput.value) modelInput.placeholder = "Ex: Toyota Yass (Bus)";
+  }
+}
+
+function saveNewVehicle(e) {
+  e.preventDefault();
+  const matricule = document.getElementById('v-matricule').value.trim().toUpperCase();
+  const type = document.getElementById('v-type').value;
+  const driver = document.getElementById('v-driver').value.trim();
+  const phone = document.getElementById('v-phone').value.trim();
+  const model = document.getElementById('v-model').value.trim();
+  let rate = parseInt(document.getElementById('v-rate').value);
+  if (type === 'bus') {
+    rate = BUS_NORMAL;
+  } else {
+    rate = TAXI_RATE;
+  }
+  const start = document.getElementById('v-start').value;
+  const duration = parseInt(document.getElementById('v-duration').value);
+  const exists = getFullFleet().some(v => v.matricule === matricule);
+  if (exists) { alert("Erreur : Ce matricule existe déjà."); return; }
+  if (!driver) { alert("Le nom du chauffeur est obligatoire."); return; }
+  customFleet.push({ matricule, driverName: driver, phone, type, model, rate, startContract: start, durationYears: duration });
+  localStorage.setItem('bsg_fleet', JSON.stringify(customFleet));
+  document.getElementById('v-matricule').value = "";
+  document.getElementById('v-driver').value = "";
+  document.getElementById('v-phone').value = "";
+  document.getElementById('v-model').value = "";
+  document.getElementById('v-start').value = "";
+  document.getElementById('v-duration').value = "3";
+  initFormDropdowns();
+  renderFleetTable();
+  closeVehicleModal();
+  alert("Véhicule enregistré avec succès !");
+}
+
+function renderFleetTable() {
+  const container = document.getElementById('fleet-rows');
+  if (!container) return;
+  container.innerHTML = '';
+  getFullFleet().forEach(v => {
+    const isCustom = customFleet.some(cf => cf.matricule === v.matricule);
+    const deleteBtn = isCustom ?
+      `<button onclick="deleteCustomVehicle('${v.matricule}')" class="text-rose-500 hover:text-rose-700 text-[10px] font-bold">Retirer</button>` :
+      `<span class="text-slate-300 italic text-[10px]">Par défaut</span>`;
+    const rateDisplay = v.type === 'taxi' ? `${v.rate.toLocaleString()} (fixe)` : `${v.rate.toLocaleString()} (min ${BUS_MIN.toLocaleString()})`;
+    container.innerHTML += `<tr class="hover:bg-slate-50/80 transition-colors border-b border-slate-100">
+      <td class="py-3 px-2 text-slate-900 font-extrabold whitespace-nowrap">${v.matricule}</td>
+      <td class="py-3 px-3 text-slate-700 font-bold whitespace-nowrap">${v.driverName}<br><span class="text-[9px] text-slate-400 font-medium">${v.phone}</span></td>
+      <td class="py-3 px-3 text-slate-500 font-medium whitespace-nowrap">${v.model}</td>
+      <td class="py-3 px-3 text-right font-extrabold text-slate-900 whitespace-nowrap">${rateDisplay}</td>
+      <td class="py-3 text-center whitespace-nowrap">${deleteBtn}</td>
+    </tr>`;
+  });
+}
+
+function deleteCustomVehicle(matricule) {
+  if (confirm(`Voulez-vous retirer le véhicule ${matricule} ?`)) {
+    customFleet = customFleet.filter(v => v.matricule !== matricule);
+    localStorage.setItem('bsg_fleet', JSON.stringify(customFleet));
+    initFormDropdowns();
+    renderFleetTable();
+  }
+}
+
+function clearCustomFleet() {
+  if (confirm("Effacer tous les matricules manuels ?")) {
+    customFleet = [];
+    localStorage.removeItem('bsg_fleet');
+    initFormDropdowns();
+    renderFleetTable();
+  }
+}
+
+// =====================================================================
+// CALCULS DETTES / EXCÉDENTS (logique bus/taxi)
+// =====================================================================
+function getDriverDebtSurplus(matricule) {
+  const driverTx = transactions.filter(t => t.matricule === matricule).sort((a, b) => new Date(a.datetime) - new Date(b.datetime));
+  let dette = 0, excedent = 0;
+  driverTx.forEach(t => {
+    const type = t.vehicleType || 'taxi';
+    if (type === 'taxi') {
+      const diff = t.paid - t.targetRate;
+      if (diff >= 0) {
+        const remboursement = Math.min(diff, dette);
+        dette -= remboursement;
+        excedent += (diff - remboursement);
+      } else {
+        dette += Math.abs(diff);
+      }
+    } else { // bus
+      const paid = t.paid;
+      if (paid < BUS_MIN) {
+        dette += (BUS_MIN - paid);
+      } else if (paid > BUS_NORMAL) {
+        const surplus = paid - BUS_NORMAL;
+        const remboursement = Math.min(surplus, dette);
+        dette -= remboursement;
+        excedent += (surplus - remboursement);
+      }
+      // entre BUS_MIN et BUS_NORMAL : ni dette, ni excédent
+    }
+  });
+  return { dette, excedent };
+}
+
+function checkDriverRegloStatus(matricule) {
+  const { dette, excedent } = getDriverDebtSurplus(matricule);
+  return { ok: dette === 0, totalDebt: dette, totalSurplus: excedent };
+}
+
+function getDebtBefore(matricule, txId) {
+  const driverTx = transactions.filter(t => t.matricule === matricule && t.id < txId).sort((a, b) => new Date(a.datetime) - new Date(b.datetime));
+  let dette = 0;
+  driverTx.forEach(t => {
+    const type = t.vehicleType || 'taxi';
+    if (type === 'taxi') {
+      const diff = t.paid - t.targetRate;
+      if (diff >= 0) {
+        dette = Math.max(0, dette - diff);
+      } else {
+        dette += Math.abs(diff);
+      }
+    } else { // bus
+      const paid = t.paid;
+      if (paid < BUS_MIN) {
+        dette += (BUS_MIN - paid);
+      } else if (paid > BUS_NORMAL) {
+        const surplus = paid - BUS_NORMAL;
+        dette = Math.max(0, dette - surplus);
+      }
+    }
+  });
+  return dette;
+}
+
+function getTransactionNature(currentTx, allTransactions) {
+  const type = currentTx.vehicleType || 'taxi';
+  if (type === 'taxi') {
+    if (currentTx.paid < currentTx.targetRate) {
+      return { label: "Dette", color: "bg-rose-50 text-rose-700", border: "border-rose-200" };
+    }
+    if (currentTx.paid > currentTx.targetRate) {
+      const debtBefore = getDebtBefore(currentTx.matricule, currentTx.id);
+      if (debtBefore > 0) {
+        return { label: "Remboursement", color: "bg-amber-50 text-amber-700", border: "border-amber-200" };
+      }
+      return { label: "Excédent", color: "bg-blue-50 text-blue-700", border: "border-blue-200" };
+    }
+    return { label: "Standard", color: "bg-emerald-50 text-emerald-700", border: "border-emerald-200" };
+  } else { // bus
+    const paid = currentTx.paid;
+    if (paid < BUS_MIN) {
+      return { label: "Dette", color: "bg-rose-50 text-rose-700", border: "border-rose-200" };
+    }
+    if (paid > BUS_NORMAL) {
+      const debtBefore = getDebtBefore(currentTx.matricule, currentTx.id);
+      if (debtBefore > 0) {
+        return { label: "Remboursement", color: "bg-amber-50 text-amber-700", border: "border-amber-200" };
+      }
+      return { label: "Excédent", color: "bg-blue-50 text-blue-700", border: "border-blue-200" };
+    }
+    if (paid === BUS_NORMAL) {
+      return { label: "Normal", color: "bg-emerald-50 text-emerald-700", border: "border-emerald-200" };
+    }
+    if (paid >= BUS_MIN && paid < BUS_NORMAL) {
+      return { label: "Minimum", color: "bg-indigo-50 text-indigo-700", border: "border-indigo-200" };
+    }
+    return { label: "Standard", color: "bg-slate-50 text-slate-700", border: "border-slate-200" };
+  }
+}
+
+// =====================================================================
+// PROFIL CHAUFFEUR
+// =====================================================================
+function onVehicleChange() {
+  const matricule = document.getElementById('select-vehicle').value;
+  if (!matricule) {
+    document.getElementById('driver-profile-card').classList.add('hidden');
+    document.getElementById('driver-profile-empty-state').classList.remove('hidden');
+    document.getElementById('live-gap-box').classList.add('hidden');
+    return;
+  }
+  document.getElementById('driver-profile-empty-state').classList.add('hidden');
+  showDriverProfile(matricule);
+  calculateLiveGap();
+}
+
+function showDriverProfile(matricule) {
+  const vehicle = getFullFleet().find(v => v.matricule === matricule);
+  if (!vehicle) {
+    document.getElementById('driver-profile-card').classList.add('hidden');
+    document.getElementById('driver-profile-empty-state').classList.remove('hidden');
+    return;
+  }
+  document.getElementById('profile-matricule').innerText = vehicle.matricule;
+  document.getElementById('profile-name').innerText = vehicle.driverName;
+  document.getElementById('profile-model').innerText = vehicle.model;
+  document.getElementById('profile-phone').innerText = vehicle.phone;
+
+  let rateDisplay;
+  if (vehicle.type === 'taxi') {
+    rateDisplay = `${TAXI_RATE.toLocaleString()} FCFA (fixe)`;
+  } else {
+    rateDisplay = `${BUS_NORMAL.toLocaleString()} FCFA (min ${BUS_MIN.toLocaleString()})`;
+  }
+  document.getElementById('profile-rate').innerText = rateDisplay;
+
+  const status = checkDriverRegloStatus(matricule);
+  const badgeBox = document.getElementById('profile-badge-status');
+  const debtElement = document.getElementById('profile-debt');
+  const surplusElement = document.getElementById('profile-surplus');
+
+  if (status.ok) {
+    badgeBox.innerHTML = `<span class="bg-emerald-500 text-white font-extrabold text-[9px] tracking-wider px-2.5 py-1 rounded uppercase">RÉGLO ✓</span>`;
+  } else {
+    badgeBox.innerHTML = `<span class="bg-rose-500 text-white font-extrabold text-[9px] tracking-wider px-2.5 py-1 rounded uppercase">RETARD ⚠️</span>`;
+  }
+  debtElement.innerText = status.totalDebt.toLocaleString() + " FCFA";
+  debtElement.className = status.totalDebt > 0 ? "font-extrabold text-rose-600" : "font-extrabold text-slate-600";
+  surplusElement.innerText = status.totalSurplus.toLocaleString() + " FCFA";
+  surplusElement.className = status.totalSurplus > 0 ? "font-extrabold text-emerald-600" : "font-extrabold text-slate-600";
+
+  const monthInput = document.getElementById('monthly-filter-input');
+  if (monthInput && !monthInput.value) {
+    const now = new Date();
+    monthInput.value = now.toISOString().slice(0, 7);
+  }
+  updateMonthlySummary();
+  document.getElementById('driver-profile-card').classList.remove('hidden');
+  document.getElementById('driver-profile-empty-state').classList.add('hidden');
+}
+
+function calculateLiveGap() {
+  const matricule = document.getElementById('select-vehicle').value;
+  const amountInput = document.getElementById('input-amount').value;
+  const gapBox = document.getElementById('live-gap-box');
+  if (!matricule || !amountInput) {
+    gapBox.classList.add('hidden');
+    return;
+  }
+  const vehicle = getFullFleet().find(v => v.matricule === matricule);
+  if (!vehicle) {
+    gapBox.classList.add('hidden');
+    return;
+  }
+  const paid = parseInt(amountInput) || 0;
+  let gap, message, className;
+  if (vehicle.type === 'taxi') {
+    gap = paid - TAXI_RATE;
+    if (gap === 0) {
+      message = "✓ VERSEMENT REQUIS RESPECTÉ (100%)";
+      className = "bg-emerald-50 text-emerald-700 border-emerald-100";
+    } else if (gap < 0) {
+      message = `⚠️ RESTE À COMPLÉTER : ${Math.abs(gap).toLocaleString()} FCFA`;
+      className = "bg-rose-50 text-rose-700 border-rose-100";
+    } else {
+      message = `⚡ SURPLUS ENREGISTRÉ : +${gap.toLocaleString()} FCFA`;
+      className = "bg-blue-50 text-blue-700 border-blue-100";
+    }
+  } else { // bus
+    if (paid < BUS_MIN) {
+      gap = BUS_MIN - paid;
+      message = `⚠️ EN DESSOUS DU MINIMUM (${BUS_MIN.toLocaleString()}) : manque ${gap.toLocaleString()} FCFA`;
+      className = "bg-rose-50 text-rose-700 border-rose-100";
+    } else if (paid === BUS_NORMAL) {
+      gap = 0;
+      message = `✓ VERSEMENT NORMAL ATTEINT (${BUS_NORMAL.toLocaleString()})`;
+      className = "bg-emerald-50 text-emerald-700 border-emerald-100";
+    } else if (paid > BUS_NORMAL) {
+      gap = paid - BUS_NORMAL;
+      message = `⚡ SURPLUS ENREGISTRÉ : +${gap.toLocaleString()} FCFA (au-delà de ${BUS_NORMAL.toLocaleString()})`;
+      className = "bg-blue-50 text-blue-700 border-blue-100";
+    } else { // entre BUS_MIN et BUS_NORMAL-1
+      gap = 0;
+      message = `✓ MINIMUM ATTEINT (${BUS_MIN.toLocaleString()}) - tarif normal : ${BUS_NORMAL.toLocaleString()}`;
+      className = "bg-indigo-50 text-indigo-700 border-indigo-100";
+    }
+  }
+  gapBox.classList.remove('hidden');
+  gapBox.className = `p-3 rounded-lg text-xs font-bold text-center border ${className}`;
+  gapBox.innerHTML = message;
+}
+
+function updateMonthlySummary() {
+  const matricule = document.getElementById('profile-matricule').innerText;
+  const selectedMonth = document.getElementById('monthly-filter-input').value;
+  if (!matricule || !selectedMonth) {
+    document.getElementById('monthly-total-paid').innerText = '0 FCFA';
+    document.getElementById('monthly-tx-list').innerHTML = '';
+    return;
+  }
+  const driverMonthlyTx = transactions.filter(t => t.matricule === matricule && t.datetime.startsWith(selectedMonth)).sort((a, b) => new Date(b.datetime) - new Date(a.datetime));
+  let totalPaid = 0;
+  driverMonthlyTx.forEach(t => totalPaid += t.paid);
+  document.getElementById('monthly-total-paid').innerText = `${totalPaid.toLocaleString()} FCFA`;
+  const listContainer = document.getElementById('monthly-tx-list');
+  listContainer.innerHTML = '';
+  if (driverMonthlyTx.length === 0) {
+    listContainer.innerHTML = `<p class="p-3 text-center text-slate-400 text-[10px] italic">Aucun versement ce mois-ci.</p>`;
+    return;
+  }
+  driverMonthlyTx.forEach(t => {
+    const day = new Date(t.datetime).getDate();
+    const cashierLabel = t.cashier || "caissière inconnue";
+    listContainer.innerHTML += `<div class="flex justify-between items-center p-2 text-[10px] hover:bg-slate-100 border-b border-slate-100 last:border-b-0">
+      <span class="font-semibold text-slate-500">Le ${day} du mois</span>
+      <div class="text-right"><span class="font-extrabold text-slate-900">${t.paid.toLocaleString()} FCFA</span> <span class="text-slate-400">(${cashierLabel})</span></div>
+    </div>`;
+  });
+}
+
+// =====================================================================
+// SAUVEGARDE VERSEMENT
+// =====================================================================
+function saveVersement(e) {
+  e.preventDefault();
+  e.stopPropagation();
+  const cashier = document.getElementById('select-cashier').value;
+  const matricule = document.getElementById('select-vehicle').value;
+  const paid = parseInt(document.getElementById('input-amount').value);
+  const datetime = document.getElementById('input-datetime').value;
+  if (!cashier || !matricule || !paid || !datetime) {
+    alert("Veuillez remplir tous les champs.");
+    return false;
+  }
+  const vehicle = getFullFleet().find(v => v.matricule === matricule);
+  if (!vehicle) {
+    alert("Véhicule introuvable.");
+    return false;
+  }
+  const newTx = {
+    id: Date.now(),
+    datetime: datetime,
+    matricule: matricule,
+    cashier: cashier,
+    paid: paid,
+    targetRate: vehicle.rate,
+    driver: vehicle.driverName,
+    model: vehicle.model,
+    vehicleType: vehicle.type
+  };
+  transactions.push(newTx);
+  localStorage.setItem('bsg_versements', JSON.stringify(transactions));
+  document.getElementById('input-amount').value = '';
+  document.getElementById('live-gap-box').classList.add('hidden');
+  document.getElementById('form-vehicle-search-input').value = '';
+  document.getElementById('select-vehicle').value = '';
+  renderHistory();
+  renderDettesExcedents();
+  document.getElementById('driver-profile-card').classList.add('hidden');
+  document.getElementById('driver-profile-empty-state').classList.remove('hidden');
+  if (currentMode === 'caisse') {
+    switchView('view-versement');
+  }
+  alert("Versement enregistré avec succès !");
+  return false;
+}
+
+// =====================================================================
+// HISTORIQUE
+// =====================================================================
+function renderHistory() {
+  const search = document.getElementById('search-matricule').value.toLowerCase().trim();
+  const container = document.getElementById('history-rows');
+  container.innerHTML = '';
+  const filtered = transactions.filter(t =>
+    t.matricule.toLowerCase().includes(search) ||
+    t.driver.toLowerCase().includes(search) ||
+    t.cashier.toLowerCase().includes(search)
+  );
+  if (filtered.length === 0) {
+    container.innerHTML = `<tr><td colspan="8" class="text-center text-slate-400 text-xs py-8">Aucun versement trouvé.</td></tr>`;
+    return;
+  }
+  filtered.slice().reverse().forEach(t => {
+    const nature = getTransactionNature(t, transactions);
+    const type = t.vehicleType || 'taxi';
+    let gap, gapClass, gapLabel;
+    if (type === 'taxi') {
+      gap = t.paid - t.targetRate;
+      if (gap === 0) { gapClass = "text-emerald-600"; gapLabel = "✓ Règle"; }
+      else if (gap > 0) { gapClass = "text-blue-600"; gapLabel = `+${gap.toLocaleString()} FCFA`; }
+      else { gapClass = "text-rose-600"; gapLabel = `${gap.toLocaleString()} FCFA`; }
+    } else { // bus
+      if (t.paid < BUS_MIN) {
+        gap = BUS_MIN - t.paid;
+        gapClass = "text-rose-600";
+        gapLabel = `-${gap.toLocaleString()} FCFA`;
+      } else if (t.paid > BUS_NORMAL) {
+        gap = t.paid - BUS_NORMAL;
+        gapClass = "text-blue-600";
+        gapLabel = `+${gap.toLocaleString()} FCFA`;
+      } else if (t.paid === BUS_NORMAL) {
+        gap = 0;
+        gapClass = "text-emerald-600";
+        gapLabel = "✓ Normal";
+      } else {
+        gap = 0;
+        gapClass = "text-indigo-600";
+        gapLabel = "✓ Mini";
+      }
+    }
+    let actions = `<button onclick="printReceipt(${t.id})" class="bg-slate-900 hover:bg-slate-950 text-white text-[9px] font-bold uppercase tracking-wider px-2.5 py-1.5 rounded transition-all inline-block mr-1">Reçu</button>`;
+    if (currentMode === 'caisse') {
+      actions += `<button onclick="ouvrirSignalModal(${t.id})" class="bg-amber-600 hover:bg-amber-500 text-white text-[9px] font-bold uppercase tracking-wider px-2.5 py-1.5 rounded transition-all inline-block">🚨 Signaler</button>`;
+    }
+    const attendu = type === 'taxi' ? t.targetRate : BUS_NORMAL;
+    container.innerHTML += `<tr class="hover:bg-slate-50/80 transition-colors border-b border-slate-100">
+      <td class="py-3 pr-2 whitespace-nowrap text-slate-500 font-medium text-[10px]">${formatDateFull(t.datetime)}</td>
+      <td class="py-3 px-3 font-extrabold text-slate-900 whitespace-nowrap">${t.matricule}</td>
+      <td class="py-3 px-3 text-slate-600 font-semibold whitespace-nowrap">${t.cashier || '-'}</td>
+      <td class="py-3 px-3 text-right text-slate-400 font-medium whitespace-nowrap">${attendu.toLocaleString()} FCFA</td>
+      <td class="py-3 px-3 text-right font-extrabold text-slate-900 whitespace-nowrap">${t.paid.toLocaleString()} FCFA</td>
+      <td class="py-3 px-3 text-right"><span class="${nature.color} text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded border ${nature.border}">${nature.label}</span></td>
+      <td class="py-3 px-3 text-right font-extrabold ${gapClass} whitespace-nowrap">${gapLabel}</td>
+      <td class="py-3 pl-4 text-center">${actions}</td>
+    </tr>`;
+  });
+}
+
+// =====================================================================
+// IMPRESSION REÇU
+// =====================================================================
+function printReceipt(id) {
+  const tx = transactions.find(t => t.id === id);
+  if (!tx) return;
+  document.getElementById('rec-id').innerText = `#${tx.id.toString().slice(-4)}`;
+  document.getElementById('rec-date').innerText = formatDateFull(tx.datetime);
+  document.getElementById('rec-vehicle').innerText = tx.matricule;
+  document.getElementById('rec-driver').innerText = tx.driver;
+  document.getElementById('rec-cashier').innerText = tx.cashier || "Non spécifiée";
+  const type = tx.vehicleType || 'taxi';
+  const rateDisplay = type === 'taxi' ? tx.targetRate.toLocaleString() : `${BUS_NORMAL.toLocaleString()} (min ${BUS_MIN.toLocaleString()})`;
+  document.getElementById('rec-rate').innerText = rateDisplay + " FCFA";
+  document.getElementById('rec-paid').innerText = tx.paid.toLocaleString() + " FCFA";
+  let balanceText, balanceClass;
+  if (type === 'taxi') {
+    const gap = tx.paid - tx.targetRate;
+    if (gap === 0) { balanceText = "EN RÈGLE"; balanceClass = "border-emerald-500 bg-emerald-50 text-emerald-800"; }
+    else if (gap > 0) { balanceText = `SURPLUS : +${gap.toLocaleString()} FCFA`; balanceClass = "border-blue-500 bg-blue-50 text-blue-800"; }
+    else { balanceText = `DETTE : ${Math.abs(gap).toLocaleString()} FCFA`; balanceClass = "border-rose-500 bg-rose-50 text-rose-800"; }
+  } else {
+    if (tx.paid < BUS_MIN) {
+      balanceText = `DETTE : ${(BUS_MIN - tx.paid).toLocaleString()} FCFA`;
+      balanceClass = "border-rose-500 bg-rose-50 text-rose-800";
+    } else if (tx.paid > BUS_NORMAL) {
+      balanceText = `SURPLUS : +${(tx.paid - BUS_NORMAL).toLocaleString()} FCFA`;
+      balanceClass = "border-blue-500 bg-blue-50 text-blue-800";
+    } else if (tx.paid === BUS_NORMAL) {
+      balanceText = "VERSEMENT NORMAL";
+      balanceClass = "border-emerald-500 bg-emerald-50 text-emerald-800";
+    } else {
+      balanceText = "MINIMUM ATTEINT";
+      balanceClass = "border-indigo-500 bg-indigo-50 text-indigo-800";
+    }
+  }
+  const balanceBox = document.getElementById('rec-balance-box');
+  balanceBox.className = `p-2 border rounded font-bold text-[10px] text-center uppercase ${balanceClass}`;
+  balanceBox.innerHTML = balanceText;
+  const printZone = document.getElementById('receipt-print-zone');
+  printZone.classList.remove('hidden');
+  window.print();
+  printZone.classList.add('hidden');
+}
+
+// =====================================================================
+// MODAL SIGNALEMENT
+// =====================================================================
+function filterDropdownSignalMatricule() {
+  const input = document.getElementById('signal-matricule-search');
+  toggleDropdown('signal-matricule-dropdown', true);
+  buildPredictiveList('signal-matricule-dropdown', 'signal', input.value);
+}
+
+function ouvrirSignalModal(txId) {
+  const tx = transactions.find(t => t.id === txId);
+  if (!tx) return;
+  const vehicle = getFullFleet().find(v => v.matricule === tx.matricule);
+  const driverName = vehicle ? vehicle.driverName : tx.driver || 'Inconnu';
+  document.getElementById('signal-old-matricule').innerText = tx.matricule;
+  document.getElementById('signal-driver').innerText = driverName;
+  document.getElementById('signal-old-amount').innerText = tx.paid.toLocaleString() + ' FCFA';
+  document.getElementById('signal-cashier').innerText = tx.cashier || 'Inconnu';
+  document.getElementById('signal-datetime').innerText = new Date(tx.datetime).toLocaleString('fr-FR');
+  document.getElementById('signal-tx-id').value = txId;
+  document.getElementById('signal-matricule-search').value = tx.matricule;
+  document.getElementById('signal-select-matricule').value = tx.matricule;
+  document.getElementById('signal-new-amount').value = '';
+  document.getElementById('signal-motif').value = '';
+  document.getElementById('signal-modal').classList.remove('hidden');
+  buildPredictiveList('signal-matricule-dropdown', 'signal', '');
+}
+
+function closeSignalModal() {
+  document.getElementById('signal-modal').classList.add('hidden');
+}
+
+function envoyerSignalement() {
+  const txId = parseInt(document.getElementById('signal-tx-id').value);
+  const nouveauMatricule = document.getElementById('signal-select-matricule').value.trim().toUpperCase();
+  const nouveauMontant = parseInt(document.getElementById('signal-new-amount').value);
+  const motif = document.getElementById('signal-motif').value.trim();
+  if (!nouveauMatricule) {
+    alert('Veuillez sélectionner un nouveau matricule.');
+    return;
+  }
+  if (!nouveauMontant || nouveauMontant <= 0) {
+    alert('Veuillez saisir un montant correct.');
+    return;
+  }
+  if (!motif) {
+    alert('Veuillez expliquer le motif de la correction.');
+    return;
+  }
+  const tx = transactions.find(t => t.id === txId);
+  if (!tx) return;
+  const vehicleExists = getFullFleet().some(v => v.matricule === nouveauMatricule);
+  if (!vehicleExists) {
+    if (!confirm(`Le matricule "${nouveauMatricule}" n'existe pas dans la flotte. Voulez-vous quand même continuer ?`)) {
+      return;
+    }
+  }
+  const vehicle = getFullFleet().find(v => v.matricule === nouveauMatricule);
+  const driver = vehicle ? vehicle.driverName : 'Inconnu';
+  const signal = {
+    id: 'sig_' + Date.now(),
+    transactionId: txId,
+    ancienMatricule: tx.matricule,
+    nouveauMatricule: nouveauMatricule,
+    ancienMontant: tx.paid,
+    nouveauMontant: nouveauMontant,
+    motif: motif,
+    cashier: tx.cashier || 'Inconnu',
+    dateSignalement: new Date().toISOString(),
+    statut: 'en attente',
+    driver: driver
+  };
+  signalements.push(signal);
+  localStorage.setItem('bsg_signalements', JSON.stringify(signalements));
+  closeSignalModal();
+  alert('✅ Signalement envoyé. En attente de validation par la comptabilité.');
+  if (currentMode === 'caisse') {
+    switchView('view-versement');
+  } else {
+    renderSignalements();
+  }
+}
+
+// =====================================================================
+// SIGNALEMENTS (comptable)
+// =====================================================================
+function filtrerSignalements(statut) {
+  signalFilter = statut;
+  renderSignalements();
+}
+
+function renderSignalements() {
+  const container = document.getElementById('signalements-list');
+  let filtered = signalFilter === 'tous' ? signalements : signalements.filter(s => s.statut === signalFilter);
+  if (filtered.length === 0) {
+    container.innerHTML = `<p class="text-center text-slate-400 text-xs py-8">Aucun signalement ${signalFilter === 'tous' ? '' : signalFilter}.</p>`;
+    return;
+  }
+  let html = '';
+  filtered.slice().reverse().forEach(s => {
+    const badgeClass = s.statut === 'validé' ? 'badge-validé' : (s.statut === 'rejeté' ? 'badge-rejeté' : 'badge-attente');
+    const dateTraitement = s.dateTraitement ? new Date(s.dateTraitement).toLocaleString('fr-FR') : 'Non traité';
+    const vehicle = getFullFleet().find(v => v.matricule === s.nouveauMatricule);
+    const driverName = vehicle ? vehicle.driverName : s.driver || 'Inconnu';
+    html += `
+      <div class="border border-slate-200/80 rounded-xl p-4 bg-white shadow-sm">
+        <div class="flex flex-wrap justify-between items-start gap-2">
+          <div>
+            <span class="font-extrabold text-slate-900">${s.ancienMatricule} → ${s.nouveauMatricule}</span>
+            <span class="block text-[10px] text-slate-500">Chauffeur : ${driverName}</span>
+          </div>
+          <div class="text-right">
+            <span class="text-[10px] font-bold text-rose-600">Ancien : ${s.ancienMontant.toLocaleString()} FCFA</span><br>
+            <span class="text-[10px] font-bold text-emerald-600">Nouveau : ${s.nouveauMontant.toLocaleString()} FCFA</span>
+          </div>
+        </div>
+        <div class="mt-2 text-[10px] text-slate-600 bg-slate-50 p-2 rounded">
+          <span class="font-bold">Motif :</span> ${s.motif}
+        </div>
+        <div class="flex flex-wrap justify-between items-center mt-3">
+          <div>
+            <span class="text-[9px] font-bold uppercase px-2 py-0.5 rounded-full ${badgeClass}">${s.statut}</span>
+            <span class="text-[9px] text-slate-400 ml-2">Traitement : ${dateTraitement}</span>
+          </div>
+          ${s.statut === 'en attente' ? `
+            <div class="flex gap-2">
+              <button onclick="validerSignalement('${s.id}')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded transition-colors">✅ Valider</button>
+              <button onclick="rejeterSignalement('${s.id}')" class="bg-rose-600 hover:bg-rose-500 text-white text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded transition-colors">❌ Rejeter</button>
+            </div>
+          ` : ''}
+        </div>
+        <div class="text-[9px] text-slate-400 mt-2">Signalé par ${s.cashier} le ${new Date(s.dateSignalement).toLocaleDateString('fr-FR')} à ${new Date(s.dateSignalement).toLocaleTimeString('fr-FR')}</div>
+      </div>
+    `;
+  });
+  container.innerHTML = html;
+}
+
+function validerSignalement(id) {
+  const s = signalements.find(sig => sig.id === id);
+  if (!s) return;
+  const tx = transactions.find(t => t.id === s.transactionId);
+  if (tx) {
+    tx.matricule = s.nouveauMatricule;
+    tx.paid = s.nouveauMontant;
+    const vehicle = getFullFleet().find(v => v.matricule === s.nouveauMatricule);
+    if (vehicle) {
+      tx.driver = vehicle.driverName;
+      tx.model = vehicle.model;
+      tx.targetRate = vehicle.rate;
+      tx.vehicleType = vehicle.type;
+    }
+    localStorage.setItem('bsg_versements', JSON.stringify(transactions));
+  }
+  s.statut = 'validé';
+  s.dateTraitement = new Date().toISOString();
+  localStorage.setItem('bsg_signalements', JSON.stringify(signalements));
+  renderSignalements();
+  renderHistory();
+  alert('✅ Signalement validé et transaction mise à jour.');
+}
+
+function rejeterSignalement(id) {
+  const s = signalements.find(sig => sig.id === id);
+  if (!s) return;
+  s.statut = 'rejeté';
+  s.dateTraitement = new Date().toISOString();
+  localStorage.setItem('bsg_signalements', JSON.stringify(signalements));
+  renderSignalements();
+  alert('❌ Signalement rejeté.');
+}
+
+// =====================================================================
+// DÉTAIL TRÉSORERIE
+// =====================================================================
+function renderDetailTresorerie() {
+  const selectVeh = document.getElementById('detail-select-vehicle').value;
+  const selectedMonth = document.getElementById('detail-month-input').value;
+  const displayZone = document.getElementById('detail-display-zone');
+  if (!selectedMonth) {
+    displayZone.innerHTML = `<p class="text-center text-slate-400 text-xs py-8">Veuillez sélectionner un mois actif.</p>`;
+    return;
+  }
+  const [year, month] = selectedMonth.split('-').map(Number);
+  const daysInMonth = new Date(year, month, 0).getDate();
+
+  if (selectVeh) {
+    const vehicle = getFullFleet().find(v => v.matricule === selectVeh);
+    if (!vehicle) return;
+    const vehicleTx = transactions.filter(t => t.matricule === selectVeh && t.datetime.startsWith(selectedMonth));
+    let monthlyTotal = 0;
+    vehicleTx.forEach(t => monthlyTotal += t.paid);
+
+    let daysHtml = '';
+    for (let day = 1; day <= daysInMonth; day++) {
+      const dayStr = day.toString().padStart(2, '0');
+      const fullDatePrefix = `${selectedMonth}-${dayStr}`;
+      const dayTx = vehicleTx.filter(t => t.datetime.startsWith(fullDatePrefix));
+      const dayTotal = dayTx.reduce((sum, t) => sum + t.paid, 0);
+      if (dayTotal > 0) {
+        let dayDetails = dayTx.map(t => `
+          <div class="flex justify-between items-center py-1 px-2 border-b border-slate-50 last:border-0 text-[10px]">
+            <span class="text-slate-500 font-medium">Par ${t.cashier || 'Inconnu'}</span>
+            <span class="font-extrabold text-emerald-600">${t.paid.toLocaleString()} FCFA</span>
+          </div>
+        `).join('');
+        daysHtml += `
+          <div class="p-2 bg-emerald-50 border border-emerald-100 rounded-lg mb-1">
+            <div class="flex justify-between items-center font-bold text-xs text-emerald-800">
+              <span>Le ${day} du mois</span>
+              <span>Total : ${dayTotal.toLocaleString()} FCFA</span>
+            </div>
+            ${dayDetails}
+          </div>
+        `;
+      } else {
+        daysHtml += `
+          <div class="flex justify-between items-center p-3 hover:bg-slate-50 border-b border-slate-100 transition-colors">
+            <span class="font-semibold text-slate-400 text-xs">Le ${day} du mois</span>
+            <span class="font-medium text-slate-300 italic text-xs">- Aucun versement -</span>
+          </div>
+        `;
+      }
+    }
+
+    const rateDisplay = vehicle.type === 'taxi' ? `${TAXI_RATE.toLocaleString()} (fixe)` : `${BUS_NORMAL.toLocaleString()} (min ${BUS_MIN.toLocaleString()})`;
+    displayZone.innerHTML = `
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="md:col-span-1 bg-slate-900 text-white p-5 rounded-2xl flex flex-col justify-between shadow-sm">
+          <div>
+            <span class="text-xs font-extrabold tracking-widest bg-white/20 px-2.5 py-1 rounded uppercase">${vehicle.matricule}</span>
+            <h3 class="font-extrabold text-lg mt-3">${vehicle.driverName}</h3>
+            <p class="text-[10px] text-slate-400 mt-0.5">${vehicle.model}</p>
+            <p class="text-[10px] text-slate-400 mt-0.5">Tarif : ${rateDisplay}</p>
+          </div>
+          <div>
+            <span class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Total versé en ${formatMonthFrench(selectedMonth)} :</span>
+            <div class="text-2xl font-black text-emerald-400 mt-1">${monthlyTotal.toLocaleString()} FCFA</div>
+          </div>
+        </div>
+        <div class="md:col-span-2 border border-slate-200/80 rounded-2xl overflow-hidden bg-white">
+          <div class="bg-slate-50 p-4 border-b border-slate-200/60">
+            <span class="text-[10px] font-extrabold uppercase tracking-widest text-slate-500">Calendrier des versements</span>
+          </div>
+          <div class="max-h-[350px] overflow-y-auto custom-scrollbar">${daysHtml}</div>
+        </div>
+      </div>
+    `;
+  } else {
+    let totalEncaisseMois = 0;
+    transactions.filter(t => t.datetime.startsWith(selectedMonth)).forEach(t => totalEncaisseMois += t.paid);
+    let vehiclesHtml = '';
+    getFullFleet().forEach(v => {
+      const monthlyTx = transactions.filter(t => t.matricule === v.matricule && t.datetime.startsWith(selectedMonth));
+      const monthlySum = monthlyTx.reduce((sum, t) => sum + t.paid, 0);
+      vehiclesHtml += `
+        <div class="flex justify-between items-center p-3 hover:bg-slate-50 border-b border-slate-100 transition-colors">
+          <div>
+            <span class="font-extrabold text-slate-800">${v.matricule}</span>
+            <span class="block text-[10px] text-slate-400 font-bold">${v.driverName}</span>
+          </div>
+          <span class="font-extrabold ${monthlySum > 0 ? 'text-emerald-600' : 'text-slate-400'}">${monthlySum.toLocaleString()} FCFA</span>
+        </div>
+      `;
+    });
+    displayZone.innerHTML = `
+      <div class="space-y-6">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="border border-slate-200/80 rounded-2xl overflow-hidden bg-white">
+            <div class="bg-slate-50 p-4 border-b border-slate-200/60">
+              <span class="text-[10px] font-extrabold uppercase tracking-widest text-slate-500">Recettes par véhicule (${formatMonthFrench(selectedMonth)})</span>
+            </div>
+            <div class="max-h-[300px] overflow-y-auto custom-scrollbar">
+              ${vehiclesHtml}
+            </div>
+          </div>
+          <div class="bg-slate-900 text-white p-5 rounded-2xl flex flex-col justify-between shadow-sm">
+            <div>
+              <span class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Total encaissé ce mois</span>
+              <div class="text-3xl font-black text-emerald-400 mt-1.5 tracking-tight">${totalEncaisseMois.toLocaleString()} FCFA</div>
+              <p class="text-[10px] text-slate-400 mt-2">Période : ${formatMonthFrench(selectedMonth)}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+}
+
+// =====================================================================
+// DETTES & EXCÉDENTS (affichage)
+// =====================================================================
+function renderDettesExcedents() {
+  const zone = document.getElementById('dettes-excedents-display-zone');
+  const fleet = getFullFleet();
+  let html = '';
+  fleet.forEach(vehicle => {
+    const allTx = transactions.filter(t => t.matricule === vehicle.matricule).sort((a, b) => new Date(a.datetime) - new Date(b.datetime));
+    let detteCourante = 0;
+    const dettesDetails = [], remboursementsDetails = [], excedentsDetails = [];
+    const type = vehicle.type;
+    allTx.forEach(t => {
+      if (type === 'taxi') {
+        const diff = t.paid - t.targetRate;
+        if (diff >= 0) {
+          const remb = Math.min(diff, detteCourante);
+          detteCourante = Math.max(0, detteCourante - remb);
+          const reste = diff - remb;
+          if (remb > 0) remboursementsDetails.push({ date: t.datetime, amount: remb, cashier: t.cashier || 'Inconnu' });
+          if (reste > 0) excedentsDetails.push({ date: t.datetime, amount: reste, cashier: t.cashier || 'Inconnu' });
+        } else {
+          detteCourante += Math.abs(diff);
+          dettesDetails.push({ date: t.datetime, amount: Math.abs(diff), cashier: t.cashier || 'Inconnu' });
+        }
+      } else { // bus
+        const paid = t.paid;
+        if (paid < BUS_MIN) {
+          const dette = BUS_MIN - paid;
+          detteCourante += dette;
+          dettesDetails.push({ date: t.datetime, amount: dette, cashier: t.cashier || 'Inconnu' });
+        } else if (paid > BUS_NORMAL) {
+          const surplus = paid - BUS_NORMAL;
+          const remb = Math.min(surplus, detteCourante);
+          detteCourante = Math.max(0, detteCourante - remb);
+          const reste = surplus - remb;
+          if (remb > 0) remboursementsDetails.push({ date: t.datetime, amount: remb, cashier: t.cashier || 'Inconnu' });
+          if (reste > 0) excedentsDetails.push({ date: t.datetime, amount: reste, cashier: t.cashier || 'Inconnu' });
+        }
+        // entre min et normal : rien
+      }
+    });
+    const { dette, excedent } = getDriverDebtSurplus(vehicle.matricule);
+    html += `
+      <div class="border border-slate-200/80 rounded-2xl overflow-hidden bg-white">
+        <div class="bg-slate-50 p-4 border-b border-slate-200/60 flex justify-between items-center flex-wrap gap-2">
+          <div>
+            <span class="font-extrabold text-slate-900">${vehicle.matricule}</span>
+            <span class="block text-[10px] text-slate-500 font-bold">${vehicle.driverName}</span>
+          </div>
+          <div class="text-right">
+            <span class="text-[10px] font-bold text-rose-600">Dette : ${dette.toLocaleString()} FCFA</span><br>
+            <span class="text-[10px] font-bold text-emerald-600">Excédent : ${excedent.toLocaleString()} FCFA</span>
+          </div>
+        </div>
+        <div class="p-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <h4 class="text-[10px] font-extrabold uppercase tracking-wider text-rose-600 mb-2">Dettes (${dettesDetails.length} jour(s))</h4>
+            <div class="max-h-32 overflow-y-auto custom-scrollbar space-y-1">
+              ${dettesDetails.length === 0 ? '<p class="text-[10px] text-slate-400 italic">Aucune dette.</p>' :
+                dettesDetails.map(d => `
+                  <div class="flex justify-between items-center p-2 bg-rose-50 border border-rose-100 rounded text-[10px]">
+                    <span class="font-semibold text-slate-700">${new Date(d.date).toLocaleDateString('fr-FR')}</span>
+                    <span class="text-rose-700 font-bold">${d.amount.toLocaleString()} FCFA</span>
+                    <span class="text-[8px] text-slate-400">${d.cashier}</span>
+                  </div>
+                `).join('')}
+            </div>
+          </div>
+          <div>
+            <h4 class="text-[10px] font-extrabold uppercase tracking-wider text-amber-600 mb-2">Remboursements (${remboursementsDetails.length} jour(s))</h4>
+            <div class="max-h-32 overflow-y-auto custom-scrollbar space-y-1">
+              ${remboursementsDetails.length === 0 ? '<p class="text-[10px] text-slate-400 italic">Aucun remboursement.</p>' :
+                remboursementsDetails.map(r => `
+                  <div class="flex justify-between items-center p-2 bg-amber-50 border border-amber-100 rounded text-[10px]">
+                    <span class="font-semibold text-slate-700">${new Date(r.date).toLocaleDateString('fr-FR')}</span>
+                    <span class="text-amber-700 font-bold">${r.amount.toLocaleString()} FCFA</span>
+                    <span class="text-[8px] text-slate-400">${r.cashier}</span>
+                  </div>
+                `).join('')}
+            </div>
+          </div>
+          <div>
+            <h4 class="text-[10px] font-extrabold uppercase tracking-wider text-blue-600 mb-2">Excédents (${excedentsDetails.length} jour(s))</h4>
+            <div class="max-h-32 overflow-y-auto custom-scrollbar space-y-1">
+              ${excedentsDetails.length === 0 ? '<p class="text-[10px] text-slate-400 italic">Aucun excédent.</p>' :
+                excedentsDetails.map(e => `
+                  <div class="flex justify-between items-center p-2 bg-blue-50 border border-blue-100 rounded text-[10px]">
+                    <span class="font-semibold text-slate-700">${new Date(e.date).toLocaleDateString('fr-FR')}</span>
+                    <span class="text-blue-700 font-bold">+${e.amount.toLocaleString()} FCFA</span>
+                    <span class="text-[8px] text-slate-400">${e.cashier}</span>
+                  </div>
+                `).join('')}
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  });
+  if (fleet.length === 0) html = '<p class="text-center text-slate-400 text-xs py-8">Aucun véhicule enregistré.</p>';
+  zone.innerHTML = html;
+}
+
+// =====================================================================
+// MODAL AJOUT VÉHICULE (ouverture/fermeture)
+// =====================================================================
+function openVehicleModal() {
+  document.getElementById('v-matricule').value = '';
+  document.getElementById('v-driver').value = '';
+  document.getElementById('v-phone').value = '';
+  document.getElementById('v-model').value = '';
+  document.getElementById('v-type').value = 'taxi';
+  document.getElementById('v-rate').value = TAXI_RATE;
+  document.getElementById('v-start').value = '';
+  document.getElementById('v-duration').value = '3';
+  document.getElementById('vehicle-modal').classList.remove('hidden');
+}
+
+function closeVehicleModal() {
+  document.getElementById('vehicle-modal').classList.add('hidden');
+}
+
+// =====================================================================
+// FORMATAGE
+// =====================================================================
+function formatDateFull(dateTimeStr) {
+  const options = { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' };
+  return new Date(dateTimeStr).toLocaleDateString('fr-FR', options);
+}
+function formatDateShort(dateStr) {
+  const options = { day: 'numeric', month: 'long', year: 'numeric' };
+  return new Date(dateStr).toLocaleDateString('fr-FR', options);
+}
+function formatMonthFrench(yearMonthStr) {
+  const [year, month] = yearMonthStr.split('-');
+  const date = new Date(year, month - 1);
+  return date.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+}
+
+// =====================================================================
+// EXPORTS
+// =====================================================================
+function exportCSV() {
+  if (transactions.length === 0) { alert("Aucune transaction à exporter."); return; }
+  let csv = "Date;Matricule;Chauffeur;Caissière;Attendu (FCFA);Versé (FCFA);Statut;Solde Ligne (FCFA)\n";
+  transactions.forEach(t => {
+    const nature = getTransactionNature(t, transactions);
+    const type = t.vehicleType || 'taxi';
+    let soldeLabel;
+    if (type === 'taxi') {
+      const gap = t.paid - t.targetRate;
+      soldeLabel = gap === 0 ? "0" : (gap > 0 ? `+${gap}` : `${gap}`);
+    } else {
+      if (t.paid < BUS_MIN) soldeLabel = `-${(BUS_MIN - t.paid)}`;
+      else if (t.paid > BUS_NORMAL) soldeLabel = `+${(t.paid - BUS_NORMAL)}`;
+      else if (t.paid === BUS_NORMAL) soldeLabel = "0 (normal)";
+      else soldeLabel = "0 (mini)";
+    }
+    const attendu = type === 'taxi' ? t.targetRate : BUS_NORMAL;
+    csv += `${formatDateFull(t.datetime)};${t.matricule};${t.driver};${t.cashier || ''};${attendu};${t.paid};${nature.label};${soldeLabel}\n`;
+  });
+  const blob = new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = `BSG_versements_${new Date().toISOString().slice(0,10)}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(link.href);
+}
+
+function exportJSON() {
+  const data = { fleet: getFullFleet(), transactions: transactions, signalements: signalements, exportedAt: new Date().toISOString() };
+  const json = JSON.stringify(data, null, 2);
+  const blob = new Blob([json], { type: 'application/json' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = `BSG_sauvegarde_complete_${new Date().toISOString().slice(0,10)}.json`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(link.href);
+}
+
+// =====================================================================
+// RÉINITIALISATION
+// =====================================================================
+function clearAllData() {
+  if (confirm("Effacer tout l'historique des versements ?")) {
+    transactions = [];
+    localStorage.removeItem('bsg_versements');
+    renderHistory();
+    renderDettesExcedents();
+  }
+}
+
+// =====================================================================
+// INITIALISATION
+// =====================================================================
+document.addEventListener('DOMContentLoaded', () => {
+  // Vérifier si une session existe
+  if (!checkSession()) {
+    // Afficher l'écran de login (déjà visible par défaut)
+    document.getElementById('login-screen').classList.remove('hidden');
+    document.getElementById('app-content').classList.add('hidden');
+  } else {
+    document.getElementById('login-screen').classList.add('hidden');
+    document.getElementById('app-content').classList.remove('hidden');
+  }
+
+  // Gestion du bouton de connexion
+  document.getElementById('login-btn').addEventListener('click', function() {
+    const password = document.getElementById('login-password').value;
+    if (login(password)) {
+      document.getElementById('login-error').classList.add('hidden');
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('app-content').classList.remove('hidden');
+      // Charger les données après connexion
+      loadActiveCashier();
+      startLiveClock();
+      updateUI();
+      initFormDropdowns();
+      renderFleetTable();
+      if (currentMode === 'caisse') switchView('view-versement');
+      else switchView('view-dashboard');
+      // Pré-remplir le mois dans detail si besoin
+      const monthInput = document.getElementById('detail-month-input');
+      if (monthInput && !monthInput.value) {
+        const now = new Date();
+        monthInput.value = now.toISOString().slice(0, 7);
+      }
+    } else {
+      document.getElementById('login-error').classList.remove('hidden');
+      document.getElementById('login-password').value = '';
+      document.getElementById('login-password').focus();
+    }
+  });
+
+  // Permettre la touche Entrée sur le champ mot de passe
+  document.getElementById('login-password').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') {
+      document.getElementById('login-btn').click();
+    }
+  });
+
+  // Si une session est active, on initialise déjà
+  if (currentMode) {
+    loadActiveCashier();
+    startLiveClock();
+    updateUI();
+    initFormDropdowns();
+    renderFleetTable();
+    if (currentMode === 'caisse') switchView('view-versement');
+    else switchView('view-dashboard');
+    const monthInput = document.getElementById('detail-month-input');
+    if (monthInput && !monthInput.value) {
+      const now = new Date();
+      monthInput.value = now.toISOString().slice(0, 7);
+    }
+  }
+});
+</script>
+</body>
+</html>
